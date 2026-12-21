@@ -14,6 +14,7 @@ import pandas as pd
 from openpyxl import Workbook, load_workbook
 import engine as E
 import export as X
+import persian as P
 
 
 class TestInputHardening(unittest.TestCase):
@@ -216,6 +217,50 @@ class TestJoinValidation(unittest.TestCase):
         self.assertEqual(allowed.counts["result_rows"], 2)
         self.assertEqual(first.counts["duplicate_policy"], "first")
         self.assertEqual(allowed.counts["duplicate_policy"], "allow")
+
+
+class TestStrictPersianIdentifiers(unittest.TestCase):
+    def test_phone_rejects_letters_and_unsupported_symbols(self):
+        for raw in (
+            "abc09123456789xyz",
+            "0912abc3456789",
+            "0912/345/6789",
+            "0912_345_6789",
+            None,
+        ):
+            self.assertEqual(P.parse_phone(raw)[1], "invalid", repr(raw))
+
+    def test_phone_accepts_digits_and_documented_separators(self):
+        valid = {
+            "۰۹۱۲ ۳۴۵ ۶۷۸۹": "09123456789",
+            "٠٩١٢-٣٤٥-٦٧٨٩": "09123456789",
+            "+98 (912) 345-6789": "09123456789",
+            "0098-912-345-6789": "09123456789",
+            "(021) 8877.6655": "02188776655",
+        }
+        for raw, expected in valid.items():
+            self.assertEqual(P.parse_phone(raw)[0], expected, raw)
+
+    def test_national_id_rejects_letters_and_unsupported_symbols(self):
+        for raw in (
+            "abc0013542419",
+            "0013542419xyz",
+            "00135/42419",
+            "00135.42419",
+            "+0013542419",
+            None,
+        ):
+            self.assertEqual(P.parse_national_id(raw)[1], "invalid", repr(raw))
+
+    def test_national_id_accepts_fa_arabic_digits_and_hyphen(self):
+        self.assertEqual(P.parse_national_id("۰۰۱-۳۵۴-۲۴۱۹")[0], "0013542419")
+        self.assertEqual(P.parse_national_id("٠٠١-٣٥٤-٢٤١٩")[0], "0013542419")
+
+    def test_national_id_leading_zero_restoration_and_checksum_remain(self):
+        value, status, note = P.parse_national_id("13542419")
+        self.assertEqual((value, status), ("0013542419", "ok"))
+        self.assertTrue(note)
+        self.assertEqual(P.parse_national_id("1234567890")[1], "invalid")
 
 
 if __name__ == "__main__":
