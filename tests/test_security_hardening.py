@@ -1,5 +1,6 @@
 """Security regression tests for untrusted spreadsheet and CSV inputs/exports."""
 import csv
+from decimal import Decimal
 import os
 import sys
 import tempfile
