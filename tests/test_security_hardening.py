@@ -198,8 +198,8 @@ class TestJoinValidation(unittest.TestCase):
         self.assert_bad_join(left, right, "a", "x")
 
     def test_multi_key_duplicate_policy_is_preserved(self):
-        left = pd.DataFrame({"a": ["1", "1"], "b": ["2", "2"], "lv": ["first", "second"]})
-        right = pd.DataFrame({"x": ["1"], "y": ["2"], "rv": ["match"]})
+        left = pd.DataFrame({"a": ["1"], "b": ["2"], "lv": ["left"]})
+        right = pd.DataFrame({"x": ["1", "1"], "y": ["2", "2"], "rv": ["first", "second"]})
         with self.assertRaises(E.DataNegarError) as cm:
             E.join(left, right, ["a", "b"], ["x", "y"], key_types=["text", "text"])
         self.assertEqual(cm.exception.code, "DUP_KEYS")
