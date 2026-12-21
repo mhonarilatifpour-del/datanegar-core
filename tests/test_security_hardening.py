@@ -86,5 +86,49 @@ class TestExportFormulaInjection(unittest.TestCase):
             self.assertNotEqual(ws.cell(row, 2).data_type, "f")
 
 
+class TestExcelNumericPrecision(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def test_large_numbers_are_preserved_as_exact_text_and_safe_numbers_stay_numeric(self):
+        values = [
+            "9007199254740993",
+            "-9007199254740993",
+            "0.12345678901234",
+            "123456789012345",
+            "0",
+            "",
+        ]
+        identifiers = ["00123", "00007", "00000", "00042", "00000", "00001"]
+        df = pd.DataFrame({"amount": values, "account_id": identifiers}, dtype=str)
+        result = E.process(
+            df,
+            [E.ColumnSpec("amount", "number"), E.ColumnSpec("account_id", "id")],
+            E.Options(),
+        )
+        path = os.path.join(self.tmp, "precision.xlsx")
+        X.write_xlsx(result, path)
+
+        ws = load_workbook(path, data_only=False)["داده تمیز"]
+        # Column A is the original row label; B and C are the source columns.
+        self.assertEqual(ws["B2"].value, "9007199254740993")
+        self.assertEqual(ws["B2"].data_type, "s")
+        self.assertEqual(ws["B3"].value, "-9007199254740993")
+        self.assertEqual(ws["B3"].data_type, "s")
+
+        self.assertEqual(ws["B4"].data_type, "n")
+        self.assertEqual(Decimal(str(ws["B4"].value)), Decimal("0.12345678901234"))
+        self.assertEqual(ws["B5"].data_type, "n")
+        self.assertEqual(int(ws["B5"].value), 123456789012345)
+        self.assertEqual(ws["B6"].value, 0)
+        self.assertEqual(ws["B6"].data_type, "n")
+        self.assertIsNone(ws["B7"].value)
+
+        for row, expected in enumerate(identifiers, 2):
+            self.assertEqual(ws.cell(row, 3).value, expected)
+            self.assertEqual(ws.cell(row, 3).data_type, "s")
+            self.assertEqual(ws.cell(row, 3).number_format, "@")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
