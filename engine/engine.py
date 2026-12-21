@@ -963,20 +963,64 @@ class JoinResult:
 
 def join(left, right, left_on, right_on=None, how="left", key_types=None, opt: Options | None = None,
          on_duplicate_keys: str = "error"):
-    """Join two tables on one or more keys (compared after normalisation; original values are kept).
+    """Join two tables on one or more validated keys.
 
-    A join silently multiplies rows when the *lookup* side has repeated keys (right side for inner/left,
-    left side for right, both for outer).  on_duplicate_keys decides what happens then:
-      "error" (default) raise DUP_KEYS | "first" keep only the first row per key on that side | "allow" multiply, counted.
+    A join silently multiplies rows when the lookup side has repeated keys.
+    on_duplicate_keys decides whether to raise, keep the first duplicate, or
+    allow multiplication.
     """
     opt = opt or Options()
-    left_on = [left_on] if isinstance(left_on, str) else list(left_on)
-    right_on = left_on if right_on is None else ([right_on] if isinstance(right_on, str) else list(right_on))
-    key_types = key_types or ["text"] * len(left_on)
     if how not in ("inner", "left", "right", "outer"):
         raise DataNegarError("BAD_JOIN", "نوع اتصال باید inner، left، right یا outer باشد.")
     if on_duplicate_keys not in ("error", "first", "allow"):
         raise DataNegarError("BAD_JOIN", "on_duplicate_keys باید error، first یا allow باشد.")
+    if not isinstance(left, pd.DataFrame) or not isinstance(right, pd.DataFrame):
+        raise DataNegarError("BAD_JOIN", "هر دو ورودی اتصال باید DataFrame باشند.")
+
+    def normalize_key_columns(value, label):
+        if isinstance(value, str):
+            columns = [value]
+        elif isinstance(value, (list, tuple)):
+            columns = list(value)
+        else:
+            raise DataNegarError("BAD_JOIN", f"{label} باید نام یک ستون یا فهرستی از نام ستون‌ها باشد.")
+        if not columns:
+            raise DataNegarError("BAD_JOIN", f"{label} نمی‌تواند خالی باشد.")
+        if any(not isinstance(c, str) or not c.strip() for c in columns):
+            raise DataNegarError("BAD_JOIN", f"همه اعضای {label} باید نام ستون متنی و غیرخالی باشند.")
+        if len(set(columns)) != len(columns):
+            raise DataNegarError("BAD_JOIN", f"در {label} نام ستون تکراری وجود دارد.")
+        return columns
+
+    left_on = normalize_key_columns(left_on, "left_on")
+    right_on = left_on.copy() if right_on is None else normalize_key_columns(right_on, "right_on")
+    if len(left_on) != len(right_on):
+        raise DataNegarError("BAD_JOIN", "تعداد کلیدهای left_on و right_on باید برابر باشد.")
+
+    allowed_key_types = {"text", "number", "date", "phone", "national_id", "id"}
+    if key_types is None:
+        key_types = ["text"] * len(left_on)
+    elif not isinstance(key_types, (list, tuple)):
+        raise DataNegarError("BAD_JOIN", "key_types باید فهرستی از نوع کلیدها باشد.")
+    else:
+        key_types = list(key_types)
+    if len(key_types) != len(left_on):
+        raise DataNegarError("BAD_JOIN", "تعداد key_types باید دقیقاً با تعداد کلیدهای اتصال برابر باشد.")
+    if any(not isinstance(t, str) or t not in allowed_key_types for t in key_types):
+        raise DataNegarError("BAD_JOIN", "نوع کلید نامعتبر است؛ انواع مجاز: text، number، date، phone، national_id و id.")
+
+    for df, columns, side in ((left, left_on, "چپ"), (right, right_on, "راست")):
+        if not df.columns.is_unique:
+            raise DataNegarError("BAD_JOIN", f"نام ستون‌ها در جدول {side} یکتا نیست؛ ابتدا ستون‌های هم‌نام را اصلاح کنید.")
+        missing = [c for c in columns if c not in df.columns]
+        if missing:
+            raise DataNegarError("BAD_JOIN", f"ستون‌های کلید در جدول {side} پیدا نشدند: {', '.join(missing)}")
+
+    # Internal helper names must not overwrite user-provided data columns.
+    helper_names = {"__lid", "__rid", "_merge"} | {f"__k{i}" for i in range(len(left_on))}
+    collisions = (set(left.columns) | set(right.columns)) & helper_names
+    if collisions:
+        raise DataNegarError("BAD_JOIN", "نام ستون با فیلدهای داخلی اتصال تداخل دارد: " + ", ".join(sorted(collisions)))
 
     def keys(df, cols, tag):
         k = pd.DataFrame(index=df.index)
@@ -984,7 +1028,7 @@ def join(left, right, left_on, right_on=None, how="left", key_types=None, opt: O
             vals = []
             for j, v in enumerate(df[c].tolist()):
                 cell = clean_cell(v, ColumnSpec(c, t), opt)
-                vals.append(cell.value.casefold() if cell.status == "ok" else f"\ue000{tag}{j}")  # never match blanks/invalids
+                vals.append(cell.value.casefold() if cell.status == "ok" else f"\\ue000{tag}{j}")
             k[f"__k{i}"] = vals
         return k
 
