@@ -1,5 +1,6 @@
 """Output writers.  The original input is never touched; results go to new files."""
 import os
+from decimal import Decimal, InvalidOperation
 
 import pandas as pd
 from openpyxl import Workbook
