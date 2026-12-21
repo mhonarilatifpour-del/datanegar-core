@@ -131,5 +131,92 @@ class TestExcelNumericPrecision(unittest.TestCase):
             self.assertEqual(ws.cell(row, 3).number_format, "@")
 
 
+class TestJoinValidation(unittest.TestCase):
+    def assert_bad_join(self, *args, **kwargs):
+        with self.assertRaises(E.DataNegarError) as cm:
+            E.join(*args, **kwargs)
+        self.assertEqual(cm.exception.code, "BAD_JOIN")
+        self.assertTrue(cm.exception.message_fa)
+
+    def test_valid_multi_key_join_matches_all_keys_and_reports_unmatched_rows(self):
+        left = pd.DataFrame({
+            "customer_id": ["01", "02"],
+            "order_date": ["1405/01/01", "1405/01/02"],
+            "amount": ["100", "200"],
+        })
+        right = pd.DataFrame({
+            "cid": ["01", "03"],
+            "date": ["1405/01/01", "1405/01/03"],
+            "name": ["A", "C"],
+        })
+        result = E.join(
+            left, right, ["customer_id", "order_date"], ["cid", "date"],
+            how="left", key_types=["id", "date"],
+        )
+        self.assertEqual(result.counts["matched_rows"], 1)
+        self.assertEqual(result.counts["unmatched_left"], 1)
+        self.assertEqual(result.counts["unmatched_right"], 1)
+        self.assertEqual(result.counts["result_rows"], 2)
+        self.assertEqual(result.merged.loc[0, "name"], "A")
+
+    def test_right_key_count_must_match_left_key_count(self):
+        left = pd.DataFrame({"a": ["1"], "b": ["2"]})
+        right = pd.DataFrame({"x": ["1"]})
+        self.assert_bad_join(left, right, ["a", "b"], ["x"], key_types=["text", "text"])
+
+    def test_key_types_must_have_exactly_one_type_per_key(self):
+        left = pd.DataFrame({"a": ["1"], "b": ["2"]})
+        right = pd.DataFrame({"x": ["1"], "y": ["2"]})
+        for types in (["text"], ["text", "text", "text"]):
+            self.assert_bad_join(left, right, ["a", "b"], ["x", "y"], key_types=types)
+
+    def test_missing_left_or_right_key_column_is_rejected(self):
+        left = pd.DataFrame({"a": ["1"]})
+        right = pd.DataFrame({"x": ["1"]})
+        self.assert_bad_join(left, right, "missing", "x")
+        self.assert_bad_join(left, right, "a", "missing")
+
+    def test_empty_duplicate_and_malformed_key_lists_are_rejected(self):
+        df = pd.DataFrame({"a": ["1"], "b": ["2"]})
+        self.assert_bad_join(df, df, [], [])
+        self.assert_bad_join(df, df, ["a", "a"], ["a", "b"])
+        self.assert_bad_join(df, df, ["a", None], ["a", "b"])
+        self.assert_bad_join(df, df, ["a"], ["a"], key_types="text")
+
+    def test_unsupported_key_type_is_rejected_before_cleaning(self):
+        df = pd.DataFrame({"a": ["1"]})
+        self.assert_bad_join(df, df, "a", key_types=["currency"])
+
+    def test_duplicate_dataframe_columns_are_rejected(self):
+        left = pd.DataFrame([["1", "2"]], columns=["a", "a"])
+        right = pd.DataFrame({"x": ["1"]})
+        self.assert_bad_join(left, right, "a", "x")
+
+    def test_internal_helper_column_collisions_are_rejected(self):
+        left = pd.DataFrame({"a": ["1"], "__lid": [10]})
+        right = pd.DataFrame({"x": ["1"]})
+        self.assert_bad_join(left, right, "a", "x")
+
+    def test_multi_key_duplicate_policy_is_preserved(self):
+        left = pd.DataFrame({"a": ["1", "1"], "b": ["2", "2"], "lv": ["first", "second"]})
+        right = pd.DataFrame({"x": ["1"], "y": ["2"], "rv": ["match"]})
+        with self.assertRaises(E.DataNegarError) as cm:
+            E.join(left, right, ["a", "b"], ["x", "y"], key_types=["text", "text"])
+        self.assertEqual(cm.exception.code, "DUP_KEYS")
+
+        first = E.join(
+            left, right, ["a", "b"], ["x", "y"],
+            key_types=["text", "text"], on_duplicate_keys="first",
+        )
+        allowed = E.join(
+            left, right, ["a", "b"], ["x", "y"],
+            key_types=["text", "text"], on_duplicate_keys="allow",
+        )
+        self.assertEqual(first.counts["result_rows"], 1)
+        self.assertEqual(allowed.counts["result_rows"], 2)
+        self.assertEqual(first.counts["duplicate_policy"], "first")
+        self.assertEqual(allowed.counts["duplicate_policy"], "allow")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
