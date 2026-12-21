@@ -1,0 +1,90 @@
+"""Security regression tests for untrusted spreadsheet and CSV inputs/exports."""
+import csv
+import os
+import sys
+import tempfile
+import unittest
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "engine"))
+
+import pandas as pd
+from openpyxl import Workbook, load_workbook
+import engine as E
+import export as X
+
+
+class TestInputHardening(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def test_html_disguised_as_csv_is_rejected(self):
+        path = os.path.join(self.tmp, "fake.csv")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("<!doctype html><html><body>not a spreadsheet</body></html>")
+        with self.assertRaises(E.DataNegarError) as cm:
+            E.read_file(path)
+        self.assertIn(cm.exception.code, {"UNSUPPORTED", "INVALID_FORMAT"})
+
+    def test_unclosed_csv_quote_is_rejected(self):
+        path = os.path.join(self.tmp, "broken.csv")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('a,b\n"unclosed,1\n2,3\n')
+        with self.assertRaises(E.DataNegarError) as cm:
+            E.read_file(path)
+        self.assertEqual(cm.exception.code, "CSV_PARSE")
+
+    def test_xlsx_sheet_count_limit_is_enforced(self):
+        path = os.path.join(self.tmp, "many.xlsx")
+        wb = Workbook()
+        wb.active.title = "s0"
+        for i in range(1, 4):
+            wb.create_sheet(f"s{i}")
+        wb.save(path)
+        with self.assertRaises(E.DataNegarError) as cm:
+            E.read_file(path, limits={"max_sheets": 2})
+        self.assertEqual(cm.exception.code, "TOO_MANY_SHEETS")
+
+    def test_xlsx_column_limit_is_enforced_during_read(self):
+        path = os.path.join(self.tmp, "wide.xlsx")
+        wb = Workbook()
+        ws = wb.active
+        ws.append(["a", "b", "c", "d"])
+        ws.append([1, 2, 3, 4])
+        wb.save(path)
+        with self.assertRaises(E.DataNegarError) as cm:
+            E.read_file(path, limits={"max_cols": 3})
+        self.assertEqual(cm.exception.code, "TOO_MANY_COLS")
+
+
+class TestExportFormulaInjection(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def test_csv_neutralizes_formula_like_values_in_every_column_type(self):
+        values = ["=1+1", "+SUM(1,1)", "-2+3", "@SUM(1,1)", "\t=1+1", "  =1+1"]
+        df = pd.DataFrame({"free_text": values, "numeric": values}, dtype=str)
+        specs = [E.ColumnSpec("free_text", "text"), E.ColumnSpec("numeric", "number")]
+        result = E.process(df, specs, E.Options())
+        path = os.path.join(self.tmp, "out.csv")
+        X.write_csv(result, path)
+        with open(path, encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.reader(f))
+        for row in rows[1:]:
+            for value in row:
+                self.assertTrue(value.startswith("'"), repr(value))
+
+    def test_xlsx_does_not_store_formula_like_input_as_formula(self):
+        values = ["=1+1", "+SUM(1,1)", "-2+3", "@SUM(1,1)", "\t=1+1", "  =1+1"]
+        df = pd.DataFrame({"payload": values}, dtype=str)
+        result = E.process(df, [E.ColumnSpec("payload", "text")], E.Options())
+        path = os.path.join(self.tmp, "out.xlsx")
+        X.write_xlsx(result, path)
+        ws = load_workbook(path, data_only=False)["داده تمیز"]
+        for row in range(2, len(values) + 2):
+            self.assertNotEqual(ws.cell(row, 2).data_type, "f")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

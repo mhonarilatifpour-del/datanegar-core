@@ -1,0 +1,666 @@
+{
+  "header_row_excel": 3,
+  "columns": [
+    "شماره سفارش",
+    "تاریخ سفارش",
+    "نام مشتری",
+    "موبایل",
+    "شهر",
+    "کالا",
+    "تعداد",
+    "قیمت واحد (تومان)",
+    "مبلغ کل"
+  ],
+  "rows": [
+    {
+      "pos": 0,
+      "truth": "ORD-1001",
+      "kind": "base",
+      "problems": {
+        "قیمت واحد (تومان)": "ambiguous"
+      }
+    },
+    {
+      "pos": 1,
+      "truth": "ORD-1002",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 2,
+      "truth": "ORD-1003",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 3,
+      "truth": "ORD-1004",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 4,
+      "truth": "ORD-1002",
+      "kind": "dup_exact",
+      "problems": {}
+    },
+    {
+      "pos": 5,
+      "truth": "ORD-1005",
+      "kind": "base",
+      "problems": {
+        "کالا": "missing"
+      }
+    },
+    {
+      "pos": 6,
+      "truth": "ORD-1006",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 7,
+      "truth": "ORD-1007",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 8,
+      "truth": "ORD-1008",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 9,
+      "truth": "ORD-1008",
+      "kind": "dup_sem",
+      "problems": {}
+    },
+    {
+      "pos": 10,
+      "truth": "ORD-1009",
+      "kind": "base",
+      "problems": {
+        "تاریخ سفارش": "invalid"
+      }
+    },
+    {
+      "pos": 11,
+      "truth": "ORD-1010",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 12,
+      "truth": "ORD-1011",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 13,
+      "truth": "ORD-1012",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 14,
+      "truth": "ORD-1013",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 15,
+      "truth": "ORD-1014",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 16,
+      "truth": "ORD-1015",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 17,
+      "truth": "ORD-1016",
+      "kind": "base",
+      "problems": {
+        "مبلغ کل": "check_failed"
+      }
+    },
+    {
+      "pos": 18,
+      "truth": "ORD-1017",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 19,
+      "truth": "ORD-1018",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 20,
+      "truth": "ORD-1019",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 21,
+      "truth": "ORD-1020",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 22,
+      "truth": "ORD-1021",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 23,
+      "truth": "ORD-1022",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 24,
+      "truth": "ORD-1023",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 25,
+      "truth": null,
+      "kind": "empty",
+      "problems": {}
+    },
+    {
+      "pos": 26,
+      "truth": "ORD-1024",
+      "kind": "base",
+      "problems": {
+        "تاریخ سفارش": "ambiguous"
+      }
+    },
+    {
+      "pos": 27,
+      "truth": "ORD-1025",
+      "kind": "base",
+      "problems": {
+        "موبایل": "invalid"
+      }
+    },
+    {
+      "pos": 28,
+      "truth": "ORD-1026",
+      "kind": "base",
+      "problems": {
+        "مبلغ کل": "check_failed"
+      }
+    },
+    {
+      "pos": 29,
+      "truth": "ORD-1027",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 30,
+      "truth": "ORD-1028",
+      "kind": "base",
+      "problems": {
+        "مبلغ کل": "check_failed"
+      }
+    },
+    {
+      "pos": 31,
+      "truth": "ORD-1029",
+      "kind": "base",
+      "problems": {
+        "موبایل": "missing"
+      }
+    },
+    {
+      "pos": 32,
+      "truth": "ORD-1030",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 33,
+      "truth": "ORD-1031",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 34,
+      "truth": "ORD-1032",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 35,
+      "truth": "ORD-1033",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 36,
+      "truth": "ORD-1034",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 37,
+      "truth": "ORD-1035",
+      "kind": "base",
+      "problems": {
+        "تاریخ سفارش": "ambiguous"
+      }
+    },
+    {
+      "pos": 38,
+      "truth": "ORD-1036",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 39,
+      "truth": null,
+      "kind": "empty",
+      "problems": {}
+    },
+    {
+      "pos": 40,
+      "truth": "ORD-1031",
+      "kind": "dup_exact",
+      "problems": {}
+    },
+    {
+      "pos": 41,
+      "truth": "ORD-1037",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 42,
+      "truth": "ORD-1038",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 43,
+      "truth": "ORD-1039",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 44,
+      "truth": "ORD-1040",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 45,
+      "truth": "ORD-1041",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 46,
+      "truth": "ORD-1042",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 47,
+      "truth": null,
+      "kind": "empty",
+      "problems": {}
+    },
+    {
+      "pos": 48,
+      "truth": "ORD-1043",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 49,
+      "truth": "ORD-1044",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 50,
+      "truth": "ORD-1041",
+      "kind": "dup_sem",
+      "problems": {}
+    },
+    {
+      "pos": 51,
+      "truth": "ORD-1045",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 52,
+      "truth": "ORD-1046",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 53,
+      "truth": "ORD-1047",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 54,
+      "truth": "ORD-1048",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 55,
+      "truth": "ORD-1049",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 56,
+      "truth": "ORD-1050",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 57,
+      "truth": "ORD-1051",
+      "kind": "base",
+      "problems": {
+        "تاریخ سفارش": "invalid"
+      }
+    },
+    {
+      "pos": 58,
+      "truth": "ORD-1046",
+      "kind": "dup_sem",
+      "problems": {}
+    },
+    {
+      "pos": 59,
+      "truth": "ORD-1052",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 60,
+      "truth": "ORD-1053",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 61,
+      "truth": "ORD-1054",
+      "kind": "base",
+      "problems": {
+        "موبایل": "invalid"
+      }
+    },
+    {
+      "pos": 62,
+      "truth": null,
+      "kind": "empty",
+      "problems": {}
+    },
+    {
+      "pos": 63,
+      "truth": "ORD-1055",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 64,
+      "truth": "ORD-1056",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 65,
+      "truth": "ORD-1057",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 66,
+      "truth": "ORD-1058",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 67,
+      "truth": "ORD-1059",
+      "kind": "base",
+      "problems": {
+        "شهر": "missing"
+      }
+    },
+    {
+      "pos": 68,
+      "truth": "ORD-1060",
+      "kind": "base",
+      "problems": {}
+    },
+    {
+      "pos": 69,
+      "truth": "ORD-1055",
+      "kind": "dup_exact",
+      "problems": {}
+    }
+  ],
+  "expected": {
+    "n_entries": 70,
+    "empty_rows": 4,
+    "duplicate_rows": 6,
+    "invalid_cells": 4,
+    "ambiguous_cells": 3,
+    "check_failed": 3,
+    "missing_cells": 2
+  },
+  "customers": [
+    {
+      "phone": "09638323356",
+      "nid": "0048060641",
+      "name": "مریم موسوی"
+    },
+    {
+      "phone": "09021153081",
+      "nid": "0061089087",
+      "name": "نرگس حسینی"
+    },
+    {
+      "phone": "09578798206",
+      "nid": "0073337420",
+      "name": "محمد یزدانی"
+    },
+    {
+      "phone": "09181939077",
+      "nid": "4768640834",
+      "name": "حسین حسینی"
+    },
+    {
+      "phone": "09888933816",
+      "nid": "5669896671",
+      "name": "محمد رضایی"
+    },
+    {
+      "phone": "09211306704",
+      "nid": "2658420749",
+      "name": "نرگس کریمی"
+    },
+    {
+      "phone": "09594783912",
+      "nid": "4072452998",
+      "name": "سارا کاظمی"
+    },
+    {
+      "phone": "09392109089",
+      "nid": "7757551250",
+      "name": "ندا حسینی"
+    },
+    {
+      "phone": "09688871319",
+      "nid": "3349896944",
+      "name": "محمد یزدانی"
+    },
+    {
+      "phone": "09597096690",
+      "nid": "7808438286",
+      "name": "مهدی صادقی"
+    },
+    {
+      "phone": "09462561429",
+      "nid": "4384608391",
+      "name": "ندا احمدی"
+    },
+    {
+      "phone": "09982352000",
+      "nid": "8655245811",
+      "name": "مهدی کریمی"
+    },
+    {
+      "phone": "09501731576",
+      "nid": "3259942793",
+      "name": "فاطمه حسینی"
+    },
+    {
+      "phone": "09247277695",
+      "nid": "5182307403",
+      "name": "ندا صادقی"
+    },
+    {
+      "phone": "09455491846",
+      "nid": "6323361159",
+      "name": "نرگس کاظمی"
+    },
+    {
+      "phone": "09057498323",
+      "nid": "1400877474",
+      "name": "علی کریمی"
+    },
+    {
+      "phone": "09036342900",
+      "nid": "9957406957",
+      "name": "نرگس حسینی"
+    },
+    {
+      "phone": "09371123063",
+      "nid": "4243194122",
+      "name": "مریم حسینی"
+    },
+    {
+      "phone": "09974461725",
+      "nid": "9234646630",
+      "name": "مریم حسینی"
+    },
+    {
+      "phone": "09739817159",
+      "nid": "5887184973",
+      "name": "مریم قاسمی"
+    },
+    {
+      "phone": "09793811552",
+      "nid": "3600558218",
+      "name": "کیمیا موسوی"
+    },
+    {
+      "phone": "09287755237",
+      "nid": "7396030153",
+      "name": "ندا نوری"
+    },
+    {
+      "phone": "09709357819",
+      "nid": "7391586889",
+      "name": "کیمیا کریمی"
+    },
+    {
+      "phone": "09078094788",
+      "nid": "8684056337",
+      "name": "مهدی حسینی"
+    },
+    {
+      "phone": "09016106011",
+      "nid": "3684231411",
+      "name": "پویا یزدانی"
+    }
+  ],
+  "orders_truth_phone_by_id": {
+    "ORD-1001": "09057498323",
+    "ORD-1002": "09739817159",
+    "ORD-1003": "09982352000",
+    "ORD-1004": "09021153081",
+    "ORD-1005": "09888933816",
+    "ORD-1006": "09392109089",
+    "ORD-1007": "09793811552",
+    "ORD-1008": "09888933816",
+    "ORD-1009": "09181939077",
+    "ORD-1010": "09594783912",
+    "ORD-1011": "09688871319",
+    "ORD-1012": "09078094788",
+    "ORD-1013": "09078094788",
+    "ORD-1014": "09739817159",
+    "ORD-1015": "09462561429",
+    "ORD-1016": "09078094788",
+    "ORD-1017": "09793811552",
+    "ORD-1018": "09982352000",
+    "ORD-1019": "09455491846",
+    "ORD-1020": "09501731576",
+    "ORD-1021": "09181939077",
+    "ORD-1022": "09211306704",
+    "ORD-1023": "09247277695",
+    "ORD-1024": "09597096690",
+    "ORD-1025": "09392109089",
+    "ORD-1026": "09371123063",
+    "ORD-1027": "09709357819",
+    "ORD-1028": "09057498323",
+    "ORD-1029": "09462561429",
+    "ORD-1030": "09578798206",
+    "ORD-1031": "09974461725",
+    "ORD-1032": "09455491846",
+    "ORD-1033": "09211306704",
+    "ORD-1034": "09016106011",
+    "ORD-1035": "09016106011",
+    "ORD-1036": "09036342900",
+    "ORD-1037": "09793811552",
+    "ORD-1038": "09371123063",
+    "ORD-1039": "09057498323",
+    "ORD-1040": "09597096690",
+    "ORD-1041": "09688871319",
+    "ORD-1042": "09793811552",
+    "ORD-1043": "09036342900",
+    "ORD-1044": "09888933816",
+    "ORD-1045": "09594783912",
+    "ORD-1046": "09594783912",
+    "ORD-1047": "09793811552",
+    "ORD-1048": "09016106011",
+    "ORD-1049": "09287755237",
+    "ORD-1050": "09057498323",
+    "ORD-1051": "09078094788",
+    "ORD-1052": "09455491846",
+    "ORD-1053": "09594783912",
+    "ORD-1054": "09793811552",
+    "ORD-1055": "09392109089",
+    "ORD-1056": "09181939077",
+    "ORD-1057": "09057498323",
+    "ORD-1058": "09057498323",
+    "ORD-1059": "09247277695",
+    "ORD-1060": "09287755237"
+  },
+  "unmatched_phone_orders": [
+    "ORD-1054",
+    "ORD-1025",
+    "ORD-1029"
+  ],
+  "missing_cells": 2
+}
