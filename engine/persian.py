@@ -258,9 +258,27 @@ def format_date(kind, ymd, output="jalali"):
 
 
 # -------------------------------------------------------------------- phones
+def _strict_digits(raw, allowed_punctuation):
+    """Convert Persian/Arabic digits while rejecting letters and unknown symbols."""
+    if not isinstance(raw, str):
+        return None
+    translated = to_en_digits(raw)
+    digits = []
+    for char in translated:
+        if "0" <= char <= "9":
+            digits.append(char)
+        elif char.isspace() or char in allowed_punctuation:
+            continue
+        else:
+            return None
+    return "".join(digits) if digits else None
+
+
 def parse_phone(raw: str):
     """Iranian mobile/landline.  Returns (value | None, status, note)."""
-    d = re.sub(r"\D", "", to_en_digits(raw))
+    d = _strict_digits(raw, allowed_punctuation={"+", "-", "(", ")", "."})
+    if d is None:
+        return None, "invalid", "شمارهٔ تلفن شامل نویسهٔ غیرمجاز است"
     note = ""
     if d.startswith("0098"):
         d, note = "0" + d[4:], "پیش‌شمارهٔ کشور به ۰ تبدیل شد"
@@ -268,14 +286,16 @@ def parse_phone(raw: str):
         d, note = "0" + d[2:], "پیش‌شمارهٔ کشور به ۰ تبدیل شد"
     elif len(d) == 10 and d.startswith("9"):
         d, note = "0" + d, "صفر ابتدایی اضافه شد"
-    if re.fullmatch(r"09\d{9}", d) or re.fullmatch(r"0[1-8]\d{9}", d):
+    if re.fullmatch(r"09\\d{9}", d) or re.fullmatch(r"0[1-8]\\d{9}", d):
         return d, "ok", note
     return None, "invalid", "شمارهٔ تلفن ایرانی معتبر نیست"
 
 
 def parse_national_id(raw: str):
     """Iranian national code with checksum.  Returns (value | None, status, note)."""
-    d = re.sub(r"\D", "", to_en_digits(raw))
+    d = _strict_digits(raw, allowed_punctuation={"-"})
+    if d is None:
+        return None, "invalid", "کد ملی شامل نویسهٔ غیرمجاز است"
     note = ""
     if 8 <= len(d) < 10:
         d, note = d.zfill(10), "صفرهای ابتدایی بازگردانده شد"
