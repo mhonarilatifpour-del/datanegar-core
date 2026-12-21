@@ -59,17 +59,44 @@ def _write_df(ws, df, widths=None, text_cols=()):
 
 
 def _native(df, specs):
-    """R15 at export time: numeric columns become real numbers; ids/phones stay text (leading zeros kept)."""
+    """Export numbers without silently losing precision beyond Excel's 15-digit limit.
+
+    Values with at most 15 significant decimal digits remain numeric. Larger
+    values are written as text because Excel cannot preserve their full
+    precision as numeric cells. Identifier-like columns are never converted.
+    """
     out = df.copy()
     for s in specs:
-        if s.type == "number" and s.name in out.columns:
-            def conv(v):
-                try:
-                    f = float(v)
-                    return int(f) if f.is_integer() and "." not in str(v) else f
-                except (TypeError, ValueError):
-                    return v
-            out[s.name] = [conv(v) for v in out[s.name]]
+        if s.type != "number" or s.name not in out.columns:
+            continue
+
+        converted = []
+        for value in out[s.name]:
+            try:
+                number = value if isinstance(value, Decimal) else Decimal(str(value).strip())
+            except (InvalidOperation, TypeError, ValueError):
+                converted.append(value)
+                continue
+
+            if not number.is_finite():
+                converted.append(value)
+                continue
+
+            # Trailing zeroes do not consume significant-digit precision.
+            significant = len(number.normalize().as_tuple().digits) if number else 1
+            if significant > 15:
+                # A string cell is the only safe Excel representation here.
+                converted.append(str(number))
+            elif number == number.to_integral_value():
+                converted.append(int(number))
+            else:
+                # openpyxl accepts Decimal as a numeric cell without an
+                # intermediate binary-float conversion.
+                converted.append(number)
+
+        # Object dtype prevents pandas from coercing mixed int/Decimal/text
+        # values back to float and reintroducing precision loss.
+        out[s.name] = pd.Series(converted, index=out.index, dtype=object)
     return out
 
 
