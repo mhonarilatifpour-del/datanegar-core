@@ -286,7 +286,7 @@ def parse_phone(raw: str):
         d, note = "0" + d[2:], "پیش‌شمارهٔ کشور به ۰ تبدیل شد"
     elif len(d) == 10 and d.startswith("9"):
         d, note = "0" + d, "صفر ابتدایی اضافه شد"
-    if re.fullmatch(r"09\\d{9}", d) or re.fullmatch(r"0[1-8]\\d{9}", d):
+    if re.fullmatch(r"09\d{9}", d) or re.fullmatch(r"0[1-8]\d{9}", d):
         return d, "ok", note
     return None, "invalid", "شمارهٔ تلفن ایرانی معتبر نیست"
 
