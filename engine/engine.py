@@ -18,6 +18,8 @@ from decimal import Decimal, InvalidOperation
 
 import pandas as pd
 
+from lineage import RecordLineage
+
 from persian import (
     clean_spaces, unify_letters, convert_digits, is_missing, parse_number, parse_date,
     format_date, gregorian_to_jalali, parse_phone, parse_national_id, to_en_digits, FA_DIGITS, AR_DIGITS,
@@ -787,6 +789,11 @@ def process(df: pd.DataFrame, specs: list | None = None, opt: Options | None = N
                 flags.append((row_i, c, cell.warn, v, cell.note, ridx))
 
     clean = pd.DataFrame(out, index=idx)
+    input_lineage = (getattr(df, "attrs", None) or {}).get("record_lineage")
+    if input_lineage is not None and len(input_lineage) != len(df):
+        raise DataNegarError("BAD_LINEAGE", "تعداد شناسه‌های منشأ با تعداد ردیف‌های ورودی برابر نیست.")
+    if input_lineage is not None and any(not isinstance(item, RecordLineage) for item in input_lineage):
+        raise DataNegarError("BAD_LINEAGE", "ساختار شناسهٔ منشأ ردیف‌ها معتبر نیست.")
 
     attrs = getattr(df, "attrs", None) or {}
     positional_ragged = attrs.get("ragged_positions")
@@ -887,6 +894,8 @@ def process(df: pd.DataFrame, specs: list | None = None, opt: Options | None = N
     # Preserve each surviving row's original physical position for unambiguous exports.
     final.attrs["source_positions"] = [pos + 1 for pos in keep_positions]
     final.attrs["duplicate_index_labels"] = duplicate_index_labels
+    if input_lineage is not None:
+        final.attrs["record_lineage"] = [input_lineage[pos] for pos in keep_positions]
     report_positions = duplicate_index_labels
 
     def report_frame(records, columns):
@@ -899,8 +908,17 @@ def process(df: pd.DataFrame, specs: list | None = None, opt: Options | None = N
     duplicate_records = [(idx[pos], gid, idx[first_pos], pos) for pos, gid, first_pos in dup_rows]
     duplicates = report_frame(duplicate_records, ["ردیف", "گروه", "تکرارِ ردیف"])
     removed_df = report_frame(removed, ["ردیف", "قاعده", "دلیل", "محتوای اصلی"])
+    if input_lineage is not None:
+        removed_df.attrs["record_lineage"] = [input_lineage[pos] for pos in sorted(drop_positions)]
     changes_df = report_frame(changes, ["ردیف", "ستون", "قاعده", "قبل", "بعد"])
     flags_df = report_frame(flags, ["ردیف", "ستون", "نوع", "مقدار", "توضیح"])
+    if input_lineage is not None:
+        changes_df.attrs["record_lineage_by_position"] = {
+            pos + 1: input_lineage[pos] for pos in range(len(input_lineage))
+        }
+        flags_df.attrs["record_lineage_by_position"] = {
+            pos + 1: input_lineage[pos] for pos in range(len(input_lineage))
+        }
 
     attrs = getattr(df, "attrs", None) or {}
     ragged_rows = set(attrs.get("ragged", {}).keys())
