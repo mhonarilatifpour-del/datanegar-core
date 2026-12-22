@@ -123,6 +123,13 @@ def run_pipeline(df: pd.DataFrame, pipe: dict, column_map: dict | None = None) -
 def preview(df: pd.DataFrame, pipe: dict, n: int = 20, column_map: dict | None = None) -> dict:
     """Draft mode: run the pipeline on the first n data rows only and show before / after side by side."""
     head = df.head(n).copy()
+    # DataFrame.attrs are copied wholesale by pandas; row-aligned metadata
+    # must be sliced with the preview rows rather than retaining full-file refs.
+    refs = (getattr(df, "attrs", None) or {}).get("record_lineage")
+    if refs is not None:
+        if len(refs) != len(df):
+            raise E.DataNegarError("BAD_LINEAGE", "اطلاعات منشأ ورودی پیش‌نمایش با تعداد ردیف‌ها سازگار نیست.")
+        head.attrs["record_lineage"] = list(refs[:len(head)])
     run = run_pipeline(head, pipe, column_map)
     return {"before": head, "after": run.result.clean, "changes": run.result.changes, "flags": run.result.flags,
             "note": f"پیش‌نمایش فقط {len(head)} ردیف اول است؛ تکراری‌ها و امتیاز کیفیت کل فایل را نشان نمی‌دهد."}

@@ -1107,7 +1107,15 @@ def join(left, right, left_on, right_on=None, how="left", key_types=None, opt: O
     }
     ul_out = drop_c(ul).dropna(axis=1, how="all") if len(ul) else drop_c(ul)
     ur_out = drop_c(ur).dropna(axis=1, how="all") if len(ur) else drop_c(ur)
-    merged_out = drop_c(sel).fillna("").reset_index(drop=True)
+    merged_out = drop_c(sel)
+    # For same-named join keys, coalesce the right-side key into the left
+    # key on right-only rows so outer joins expose one complete key column.
+    for left_key, right_key in zip(left_on, right_on):
+        right_output_key = f"{right_key}_راست"
+        if left_key == right_key and left_key in merged_out.columns and right_output_key in merged_out.columns:
+            merged_out[left_key] = merged_out[left_key].combine_first(merged_out[right_output_key])
+            merged_out = merged_out.drop(columns=[right_output_key])
+    merged_out = merged_out.astype(object).where(pd.notna(merged_out), "").reset_index(drop=True)
     left_lineage = (getattr(left, "attrs", None) or {}).get("record_lineage")
     right_lineage = (getattr(right, "attrs", None) or {}).get("record_lineage")
     for label, frame, refs in (("چپ", left, left_lineage), ("راست", right, right_lineage)):

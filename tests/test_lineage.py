@@ -252,3 +252,21 @@ def test_pipeline_lineage_tracks_rows_removed_by_clean_step():
 
     assert [item.record_id for item in run.result.clean.attrs["record_lineage"]] == ["keep"]
     assert [item.record_id for item in run.result.removed.attrs["record_lineage"]] == ["remove"]
+
+
+def test_preview_slices_lineage_to_preview_rows():
+    import pandas as pd
+    import engine as E
+    import pipeline as P
+
+    frame = pd.DataFrame({"value": [f"v{i}" for i in range(8)]})
+    frame.attrs["record_lineage"] = [
+        RecordLineage.from_source(SourceReference.from_file("preview.csv", b"preview", i + 2), f"pv{i}")
+        for i in range(len(frame))
+    ]
+    pipe = P.make_pipeline([E.ColumnSpec("value")], E.Options())
+    preview = P.preview(frame, pipe, n=3)
+
+    assert len(preview["before"]) == 3
+    assert len(preview["after"]) == 3
+    assert [item.record_id for item in preview["after"].attrs["record_lineage"]] == ["pv0", "pv1", "pv2"]
