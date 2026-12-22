@@ -159,3 +159,49 @@ def test_join_keeps_separate_left_and_right_lineage():
     assert rows.attrs["right_record_lineage"][idx_right].record_id == "R2"
     assert result.unmatched_left.attrs["record_lineage"][0].record_id == "L2"
     assert result.unmatched_right.attrs["record_lineage"][0].record_id == "R2"
+
+
+def test_csv_export_contains_lineage_without_overwriting_data_columns(tmp_path):
+    import pandas as pd
+    import csv
+    import json
+    import engine as E
+    from export import write_csv
+
+    frame = pd.DataFrame({"value": ["kept"]}, index=[2])
+    source = SourceReference.from_file("input.csv", b"input", 2, "SheetA")
+    frame.attrs["record_lineage"] = [RecordLineage.from_source(source, "record_1")]
+    result = E.process(frame, [E.ColumnSpec("value")], E.Options())
+    target = tmp_path / "out.csv"
+
+    write_csv(result, str(target))
+    with target.open(encoding="utf-8-sig", newline="") as stream:
+        row = next(csv.DictReader(stream))
+
+    assert row["value"] == "kept"
+    assert row["شناسه رکورد"] == "record_1"
+    provenance = json.loads(row["منشأ ردیف (JSON)"])
+    assert provenance[0]["file_name"] == "input.csv"
+    assert provenance[0]["source_row_number"] == 2
+
+
+def test_xlsx_export_writes_separate_lineage_sheet(tmp_path):
+    import pandas as pd
+    from openpyxl import load_workbook
+    import engine as E
+    from export import write_xlsx
+
+    frame = pd.DataFrame({"value": ["kept"]}, index=[2])
+    source = SourceReference.from_file("input.xlsx", b"workbook", 2, "Data")
+    frame.attrs["record_lineage"] = [RecordLineage.from_source(source, "record_x")]
+    result = E.process(frame, [E.ColumnSpec("value")], E.Options())
+    target = tmp_path / "out.xlsx"
+
+    write_xlsx(result, str(target))
+    workbook = load_workbook(target, data_only=True)
+
+    assert "منشأ ردیف‌ها" in workbook.sheetnames
+    sheet = workbook["منشأ ردیف‌ها"]
+    assert sheet["A2"].value == 1
+    assert sheet["B2"].value == "record_x"
+    assert sheet["D2"].value == "input.xlsx"
