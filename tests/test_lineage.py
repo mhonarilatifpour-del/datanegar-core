@@ -229,7 +229,7 @@ def test_pipeline_preserves_lineage_across_pre_clean_and_post_clean_transforms()
 
     run = P.run_pipeline(frame, pipe)
 
-    assert run.result.clean["combined"].tolist() == ["alpha ", "beta"]
+    assert run.result.clean["combined"].tolist() == ["alpha", "beta"]
     assert [item.record_id for item in run.result.clean.attrs["record_lineage"]] == ["p1", "p2"]
 
 
