@@ -909,7 +909,7 @@ def process(df: pd.DataFrame, specs: list | None = None, opt: Options | None = N
     duplicates = report_frame(duplicate_records, ["ردیف", "گروه", "تکرارِ ردیف"])
     removed_df = report_frame(removed, ["ردیف", "قاعده", "دلیل", "محتوای اصلی"])
     if input_lineage is not None:
-        removed_df.attrs["record_lineage"] = [input_lineage[pos] for pos in sorted(drop_positions)]
+        removed_df.attrs["record_lineage"] = [input_lineage[item[-1]] for item in removed]
     changes_df = report_frame(changes, ["ردیف", "ستون", "قاعده", "قبل", "بعد"])
     flags_df = report_frame(flags, ["ردیف", "ستون", "نوع", "مقدار", "توضیح"])
     if input_lineage is not None:
