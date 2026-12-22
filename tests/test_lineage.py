@@ -1,6 +1,10 @@
+import os
+import sys
+
 import pytest
 
-from engine.lineage import RecordLineage, SourceReference, lineage_index
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "engine"))
+from lineage import RecordLineage, SourceReference, lineage_index
 
 
 def test_source_reference_identity_uses_content_and_sheet():
@@ -63,7 +67,7 @@ def test_source_reference_can_use_streamed_sha256():
 
 def test_process_preserves_lineage_for_kept_and_removed_rows():
     import pandas as pd
-    from engine import ColumnSpec, Options, process
+    import engine as E
 
     sources = [
         SourceReference.from_file("data.csv", b"same file", 2),
@@ -77,7 +81,7 @@ def test_process_preserves_lineage_for_kept_and_removed_rows():
     frame = pd.DataFrame({"value": ["A", "", "A"]}, index=[2, 3, 4], dtype=str)
     frame.attrs["record_lineage"] = lineages
 
-    result = process(frame, [ColumnSpec("value")], Options(remove_empty_rows=True, remove_duplicates=True))
+    result = E.process(frame, [E.ColumnSpec("value")], E.Options(remove_empty_rows=True, remove_duplicates=True))
 
     assert [x.record_id for x in result.clean.attrs["record_lineage"]] == ["rec_0"]
     assert [x.record_id for x in result.removed.attrs["record_lineage"]] == ["rec_1", "rec_2"]
