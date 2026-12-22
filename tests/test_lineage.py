@@ -78,10 +78,10 @@ def test_process_preserves_lineage_for_kept_and_removed_rows():
         RecordLineage.from_source(source, f"rec_{i}")
         for i, source in enumerate(sources)
     ]
-    frame = pd.DataFrame({"value": ["A", "", "A"]}, index=[2, 3, 4], dtype=str)
+    frame = pd.DataFrame({"value": ["A", "A", ""]}, index=[2, 3, 4], dtype=str)
     frame.attrs["record_lineage"] = lineages
 
     result = E.process(frame, [E.ColumnSpec("value")], E.Options(remove_empty_rows=True, remove_duplicates=True))
 
     assert [x.record_id for x in result.clean.attrs["record_lineage"]] == ["rec_0"]
-    assert [x.record_id for x in result.removed.attrs["record_lineage"]] == ["rec_1", "rec_2"]
+    assert [x.record_id for x in result.removed.attrs["record_lineage"]] == ["rec_2", "rec_1"]
