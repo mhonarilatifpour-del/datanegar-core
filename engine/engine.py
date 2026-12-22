@@ -951,16 +951,29 @@ def process(df: pd.DataFrame, specs: list | None = None, opt: Options | None = N
 
 # --------------------------------------------------------------------- merge
 def stack(frames: dict, mappings: dict | None = None, source_col: str = "منبع"):
-    """Append tables vertically.  mappings[name] = {source_column: target_column}.  Returns (df, report)."""
-    parts, report = [], {"rows_per_source": {}, "unmapped_columns": {}}
+    """Append tables vertically while retaining aligned record lineage when supplied."""
+    parts, report, lineage_parts = [], {"rows_per_source": {}, "unmapped_columns": {}}, []
+    lineage_presence = [
+        (getattr(df, "attrs", None) or {}).get("record_lineage") is not None
+        for df in frames.values()
+    ]
+    if any(lineage_presence) and not all(lineage_presence):
+        raise DataNegarError("BAD_LINEAGE", "برای ترکیب منشأها، همهٔ ورودی‌های stack باید اطلاعات منشأ داشته باشند.")
     for name, df in frames.items():
         m = (mappings or {}).get(name, {})
         d = df.rename(columns=m).copy()
         d.insert(0, "ردیف_منبع", list(df.index))
         d.insert(0, source_col, name)
         parts.append(d)
+        if all(lineage_presence):
+            refs = df.attrs["record_lineage"]
+            if len(refs) != len(df) or any(not isinstance(item, RecordLineage) for item in refs):
+                raise DataNegarError("BAD_LINEAGE", f"اطلاعات منشأ ورودی «{name}» با ردیف‌های آن سازگار نیست.")
+            lineage_parts.extend(refs)
         report["rows_per_source"][name] = len(df)
     out = pd.concat(parts, ignore_index=True, sort=False).fillna("")
+    if all(lineage_presence) and frames:
+        out.attrs["record_lineage"] = lineage_parts
     first = set(parts[0].columns)
     for name, p in zip(frames, parts):
         extra = sorted(set(p.columns) - first)
@@ -1094,7 +1107,35 @@ def join(left, right, left_on, right_on=None, how="left", key_types=None, opt: O
     }
     ul_out = drop_c(ul).dropna(axis=1, how="all") if len(ul) else drop_c(ul)
     ur_out = drop_c(ur).dropna(axis=1, how="all") if len(ur) else drop_c(ur)
-    return JoinResult(drop_c(sel).fillna("").reset_index(drop=True), ul_out.reset_index(drop=True),
+    merged_out = drop_c(sel).fillna("").reset_index(drop=True)
+    left_lineage = (getattr(left, "attrs", None) or {}).get("record_lineage")
+    right_lineage = (getattr(right, "attrs", None) or {}).get("record_lineage")
+    for label, frame, refs in (("چپ", left, left_lineage), ("راست", right, right_lineage)):
+        if refs is not None and (
+            len(refs) != len(frame) or any(item is not None and not isinstance(item, RecordLineage) for item in refs)
+        ):
+            raise DataNegarError("BAD_LINEAGE", f"اطلاعات منشأ جدول {label} با ردیف‌های آن سازگار نیست.")
+    if left_lineage is not None or right_lineage is not None:
+        left_refs = [left_lineage[int(i)] if left_lineage is not None and pd.notna(i) else None
+                     for i in sel["__lid"].tolist()]
+        right_refs = [right_lineage[int(i)] if right_lineage is not None and pd.notna(i) else None
+                      for i in sel["__rid"].tolist()]
+        merged_out.attrs["left_record_lineage"] = left_refs
+        merged_out.attrs["right_record_lineage"] = right_refs
+        merged_out.attrs["record_lineage"] = [
+            RecordLineage.merge(*(item for item in (lref, rref) if item is not None))
+            if lref is not None or rref is not None else None
+            for lref, rref in zip(left_refs, right_refs)
+        ]
+        if left_lineage is not None:
+            ul_out.attrs["record_lineage"] = [
+                left_lineage[int(i)] for i in ul["__lid"].tolist()
+            ]
+        if right_lineage is not None:
+            ur_out.attrs["record_lineage"] = [
+                right_lineage[int(i)] for i in ur["__rid"].tolist()
+            ]
+    return JoinResult(merged_out, ul_out.reset_index(drop=True),
                       ur_out.reset_index(drop=True), counts)
 
 
