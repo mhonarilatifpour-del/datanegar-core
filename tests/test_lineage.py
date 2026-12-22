@@ -48,3 +48,36 @@ def test_lineage_index_rejects_duplicate_record_ids():
 
     with pytest.raises(ValueError, match="duplicate record_id"):
         lineage_index([item, item])
+
+
+def test_source_reference_can_use_streamed_sha256():
+    import hashlib
+
+    payload = b"streamed file contents"
+    digest = hashlib.sha256(payload).hexdigest()
+    from_bytes = SourceReference.from_file("folder/data.csv", payload, 4, "data")
+    from_digest = SourceReference.from_file_hash("data.csv", digest, 4, "data")
+
+    assert from_digest == from_bytes
+
+
+def test_process_preserves_lineage_for_kept_and_removed_rows():
+    import pandas as pd
+    from engine import ColumnSpec, Options, process
+
+    sources = [
+        SourceReference.from_file("data.csv", b"same file", 2),
+        SourceReference.from_file("data.csv", b"same file", 3),
+        SourceReference.from_file("data.csv", b"same file", 4),
+    ]
+    lineages = [
+        RecordLineage.from_source(source, f"rec_{i}")
+        for i, source in enumerate(sources)
+    ]
+    frame = pd.DataFrame({"value": ["A", "", "A"]}, index=[2, 3, 4], dtype=str)
+    frame.attrs["record_lineage"] = lineages
+
+    result = process(frame, [ColumnSpec("value")], Options(remove_empty_rows=True, remove_duplicates=True))
+
+    assert [x.record_id for x in result.clean.attrs["record_lineage"]] == ["rec_0"]
+    assert [x.record_id for x in result.removed.attrs["record_lineage"]] == ["rec_1", "rec_2"]
