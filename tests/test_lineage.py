@@ -85,3 +85,77 @@ def test_process_preserves_lineage_for_kept_and_removed_rows():
 
     assert [x.record_id for x in result.clean.attrs["record_lineage"]] == ["rec_0"]
     assert [x.record_id for x in result.removed.attrs["record_lineage"]] == ["rec_2", "rec_1"]
+
+
+def test_stack_preserves_lineage_in_input_row_order():
+    import pandas as pd
+    import engine as E
+
+    left = pd.DataFrame({"key": ["a", "b"]}, index=[10, 20])
+    right = pd.DataFrame({"key": ["c"]}, index=[30])
+    left.attrs["record_lineage"] = [
+        RecordLineage.from_source(SourceReference.from_file("left.csv", b"left", 2), "left_1"),
+        RecordLineage.from_source(SourceReference.from_file("left.csv", b"left", 3), "left_2"),
+    ]
+    right.attrs["record_lineage"] = [
+        RecordLineage.from_source(SourceReference.from_file("right.csv", b"right", 2), "right_1")
+    ]
+
+    combined, _ = E.stack({"left": left, "right": right})
+
+    assert [item.record_id for item in combined.attrs["record_lineage"]] == [
+        "left_1", "left_2", "right_1"
+    ]
+
+
+def test_stack_rejects_partial_lineage_inputs():
+    import pandas as pd
+    import engine as E
+
+    with_lineage = pd.DataFrame({"key": ["a"]})
+    without_lineage = pd.DataFrame({"key": ["b"]})
+    with_lineage.attrs["record_lineage"] = [
+        RecordLineage.from_source(SourceReference.from_file("a.csv", b"a", 2), "a_1")
+    ]
+
+    with pytest.raises(E.DataNegarError, match="اطلاعات منشأ"):
+        E.stack({"known": with_lineage, "unknown": without_lineage})
+
+
+def test_join_keeps_separate_left_and_right_lineage():
+    import pandas as pd
+    import engine as E
+
+    left = pd.DataFrame({"key": ["x", "y"], "left_value": [1, 2]})
+    right = pd.DataFrame({"key": ["x", "z"], "right_value": [3, 4]})
+    left_refs = [
+        RecordLineage.from_source(SourceReference.from_file("left.csv", b"left", 2), "L1"),
+        RecordLineage.from_source(SourceReference.from_file("left.csv", b"left", 3), "L2"),
+    ]
+    right_refs = [
+        RecordLineage.from_source(SourceReference.from_file("right.csv", b"right", 2), "R1"),
+        RecordLineage.from_source(SourceReference.from_file("right.csv", b"right", 3), "R2"),
+    ]
+    left.attrs["record_lineage"] = left_refs
+    right.attrs["record_lineage"] = right_refs
+
+    result = E.join(left, right, "key", how="outer", on_duplicate_keys="allow")
+    rows = result.merged
+
+    matched = rows[rows["key"] == "x"].iloc[0]
+    left_only = rows[rows["key"] == "y"].iloc[0]
+    right_only = rows[rows["key"] == "z"].iloc[0]
+    assert matched["left_value"] == 1 and matched["right_value"] == 3
+    assert matched is not None
+    idx_match = rows.index[rows["key"] == "x"][0]
+    idx_left = rows.index[rows["key"] == "y"][0]
+    idx_right = rows.index[rows["key"] == "z"][0]
+    assert rows.attrs["left_record_lineage"][idx_match].record_id == "L1"
+    assert rows.attrs["right_record_lineage"][idx_match].record_id == "R1"
+    assert rows.attrs["record_lineage"][idx_match].source_refs == (left_refs[0].source_refs[0], right_refs[0].source_refs[0])
+    assert rows.attrs["left_record_lineage"][idx_left].record_id == "L2"
+    assert rows.attrs["right_record_lineage"][idx_left] is None
+    assert rows.attrs["left_record_lineage"][idx_right] is None
+    assert rows.attrs["right_record_lineage"][idx_right].record_id == "R2"
+    assert result.unmatched_left.attrs["record_lineage"][0].record_id == "L2"
+    assert result.unmatched_right.attrs["record_lineage"][0].record_id == "R2"
