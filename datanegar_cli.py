@@ -43,6 +43,16 @@ def load_table(a):
     else:
         name = next((n for n, g in grids.items() if any(any(c.strip() for c in r) for r in g)), next(iter(grids)))
     df, hdr = E.table_from_grid(grids[name], strict_width=kind == "csv")
+    from lineage import RecordLineage, SourceReference
+    file_hash = sha256(a.file)
+    df.attrs["record_lineage"] = [
+        RecordLineage.from_source(
+            SourceReference.from_file_hash(
+                os.path.basename(a.file), file_hash, int(source_row), name
+            )
+        )
+        for source_row in df.index
+    ]
     return df, name, hdr
 
 
