@@ -1,4 +1,5 @@
 """Output writers.  The original input is never touched; results go to new files."""
+import json
 import os
 from decimal import Decimal, InvalidOperation
 
@@ -225,6 +226,35 @@ def _highlight(wb, ws, r: Result, data) -> dict:
     return counts
 
 
+def _lineage_rows(frame):
+    """Return a normalized, export-only view of row provenance; never alter customer columns."""
+    refs = (getattr(frame, "attrs", None) or {}).get("record_lineage")
+    if refs is None:
+        return None
+    if len(refs) != len(frame):
+        raise ValueError("record_lineage length does not match exported rows")
+    rows = []
+    for output_row, lineage in enumerate(refs, 1):
+        if lineage is None:
+            rows.append({
+                "output_row": output_row, "record_id": "", "source_id": "",
+                "file_name": "", "file_hash": "", "sheet_name": "",
+                "source_row_number": "",
+            })
+            continue
+        for source in lineage.source_refs:
+            rows.append({
+                "output_row": output_row,
+                "record_id": lineage.record_id,
+                "source_id": source.source_id,
+                "file_name": source.file_name,
+                "file_hash": source.file_hash,
+                "sheet_name": source.sheet_name or "",
+                "source_row_number": source.source_row_number,
+            })
+    return rows
+
+
 def write_xlsx(r: Result, path: str, source_name: str = "", highlight: bool = True):
     wb = Workbook()
     ws = _sheet(wb, "داده تمیز", first=True)
@@ -234,6 +264,18 @@ def write_xlsx(r: Result, path: str, source_name: str = "", highlight: bool = Tr
         data.insert(1, "موقعیت ردیف", r.clean.attrs.get("source_positions", list(range(1, len(data) + 1))))
     text_cols = {s.name for s in r.specs if s.type in TEXT_TYPES}
     _write_df(ws, data, text_cols=text_cols)
+    provenance = _lineage_rows(r.clean)
+    if provenance is not None:
+        ws_lineage = _sheet(wb, "منشأ ردیف‌ها")
+        provenance_df = pd.DataFrame(provenance, columns=[
+            "output_row", "record_id", "source_id", "file_name",
+            "file_hash", "sheet_name", "source_row_number",
+        ])
+        provenance_df.columns = [
+            "ردیف خروجی", "شناسه رکورد", "شناسه منبع", "نام فایل",
+            "هش فایل", "نام Sheet", "شماره ردیف در منبع",
+        ]
+        _write_df(ws_lineage, provenance_df, text_cols={"شناسه رکورد", "شناسه منبع", "نام فایل", "هش فایل", "نام Sheet"})
     hl_counts = _highlight(wb, ws, r, data) if highlight else None
     _quality_sheet(wb, r)
 
@@ -267,6 +309,22 @@ def write_xlsx(r: Result, path: str, source_name: str = "", highlight: bool = Tr
 def write_csv(r: Result, path: str):
     """UTF-8 with BOM so Excel shows Persian correctly."""
     out = r.clean.copy()
+    provenance = _lineage_rows(r.clean)
+    if provenance is not None:
+        by_output_row = {}
+        for item in provenance:
+            by_output_row.setdefault(item["output_row"], []).append({
+                key: value for key, value in item.items()
+                if key != "output_row"
+            })
+        out["شناسه رکورد"] = [
+            (refs[0]["record_id"] if refs else "") for refs in
+            [by_output_row.get(i, []) for i in range(1, len(out) + 1)]
+        ]
+        out["منشأ ردیف (JSON)"] = [
+            json.dumps(by_output_row.get(i, []), ensure_ascii=False, separators=(",", ":"))
+            for i in range(1, len(out) + 1)
+        ]
     if r.clean.attrs.get("duplicate_index_labels"):
         out.insert(0, "ردیف اصلی", list(r.clean.index))
         out.insert(1, "موقعیت ردیف", r.clean.attrs.get("source_positions", list(range(1, len(out) + 1))))
