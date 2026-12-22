@@ -205,3 +205,50 @@ def test_xlsx_export_writes_separate_lineage_sheet(tmp_path):
     assert sheet["A2"].value == 1
     assert sheet["B2"].value == "record_x"
     assert sheet["D2"].value == "input.xlsx"
+
+
+def test_pipeline_preserves_lineage_across_pre_clean_and_post_clean_transforms():
+    import pandas as pd
+    import engine as E
+    import pipeline as P
+
+    frame = pd.DataFrame({"value": [" alpha ", "beta"]})
+    refs = [
+        RecordLineage.from_source(SourceReference.from_file("pipe.csv", b"pipe", 2), "p1"),
+        RecordLineage.from_source(SourceReference.from_file("pipe.csv", b"pipe", 3), "p2"),
+    ]
+    frame.attrs["record_lineage"] = refs
+    specs = [E.ColumnSpec("value")]
+    options = E.Options()
+    pipe = P.make_pipeline(
+        specs,
+        options,
+        pre=[{"op": "regex_replace", "column": "value", "pattern": "^ ", "replacement": ""}],
+        post=[{"op": "combine_columns", "columns": ["value"], "new_name": "combined", "sep": " "}],
+    )
+
+    run = P.run_pipeline(frame, pipe)
+
+    assert run.result.clean["combined"].tolist() == ["alpha ", "beta"]
+    assert [item.record_id for item in run.result.clean.attrs["record_lineage"]] == ["p1", "p2"]
+
+
+def test_pipeline_lineage_tracks_rows_removed_by_clean_step():
+    import pandas as pd
+    import engine as E
+    import pipeline as P
+
+    frame = pd.DataFrame({"value": ["keep", ""]})
+    frame.attrs["record_lineage"] = [
+        RecordLineage.from_source(SourceReference.from_file("pipe.csv", b"pipe", 2), "keep"),
+        RecordLineage.from_source(SourceReference.from_file("pipe.csv", b"pipe", 3), "remove"),
+    ]
+    pipe = P.make_pipeline(
+        [E.ColumnSpec("value")],
+        E.Options(remove_empty_rows=True),
+    )
+
+    run = P.run_pipeline(frame, pipe)
+
+    assert [item.record_id for item in run.result.clean.attrs["record_lineage"]] == ["keep"]
+    assert [item.record_id for item in run.result.removed.attrs["record_lineage"]] == ["remove"]

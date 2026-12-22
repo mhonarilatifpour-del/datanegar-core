@@ -67,6 +67,11 @@ def run_pipeline(df: pd.DataFrame, pipe: dict, column_map: dict | None = None) -
     cur, log, extra_changes, res = df, [], [], None
     for i, st in enumerate(pipe["steps"], 1):
         op, rows_in = st["op"], len(cur)
+        # Every currently supported pre/post transform is row-preserving.
+        # Keep the row-aligned lineage explicitly instead of relying on pandas attrs propagation.
+        step_lineage = (getattr(cur, "attrs", None) or {}).get("record_lineage")
+        if step_lineage is not None and len(step_lineage) != rows_in:
+            raise E.DataNegarError("BAD_LINEAGE", "تعداد اطلاعات منشأ با ردیف‌های Pipeline برابر نیست.")
         detail = ""
         if op == "clean":
             specs, opt = E.config_from_dict({"options": st["options"], "columns": st["columns"]})
@@ -88,6 +93,10 @@ def run_pipeline(df: pd.DataFrame, pipe: dict, column_map: dict | None = None) -
             cur, lg = E.replace_values(cur, st["column"], st["mapping"])
             extra_changes.append((res is None, lg))
             detail = f"{len(lg)} سلول تغییر کرد"
+        if op != "clean" and step_lineage is not None:
+            if len(cur) != rows_in:
+                raise E.DataNegarError("BAD_LINEAGE", "تبدیل Pipeline تعداد ردیف‌ها را بدون قرارداد انتقال منشأ تغییر داده است.")
+            cur.attrs["record_lineage"] = step_lineage
         log.append({"step": i, "op": op, "rows_in": rows_in, "rows_out": len(cur), "detail": detail})
     dup_labels = bool(clean_attrs.get("duplicate_index_labels"))
     sp = clean_attrs.get("source_positions")
@@ -101,6 +110,9 @@ def run_pipeline(df: pd.DataFrame, pipe: dict, column_map: dict | None = None) -
     tc = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=cols5 + (["موقعیت ردیف"] if dup_labels else []))
     # a step before "clean" that changed raw text is part of the story too; steps after must show in the exported data
     res.clean = cur
+    final_lineage = (getattr(cur, "attrs", None) or {}).get("record_lineage")
+    if final_lineage is not None and len(final_lineage) != len(cur):
+        raise E.DataNegarError("BAD_LINEAGE", "اطلاعات منشأ خروجی نهایی Pipeline با تعداد ردیف‌ها سازگار نیست.")
     if len(tc):
         res.changes = pd.concat([res.changes, tc], ignore_index=True)
         for rule in tc["قاعده"]:
