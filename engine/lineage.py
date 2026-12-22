@@ -55,6 +55,28 @@ class SourceReference:
             source_row_number=source_row_number,
         )
 
+    @classmethod
+    def from_file_hash(
+        cls,
+        file_name: str,
+        file_hash: str,
+        source_row_number: int,
+        sheet_name: str | None = None,
+    ) -> "SourceReference":
+        """Build a source reference when the caller has already streamed the file hash."""
+        if len(file_hash) != 64 or any(c not in "0123456789abcdef" for c in file_hash.lower()):
+            raise ValueError("file_hash must be a 64-character SHA-256 hex digest")
+        identity = hashlib.sha256(
+            _stable_json({"file_hash": file_hash.lower(), "sheet_name": sheet_name}).encode("utf-8")
+        ).hexdigest()
+        return cls(
+            source_id=f"src_{identity[:24]}",
+            file_name=PurePath(file_name).name,
+            file_hash=file_hash.lower(),
+            sheet_name=sheet_name,
+            source_row_number=source_row_number,
+        )
+
     def to_dict(self) -> dict:
         return {
             "source_id": self.source_id,
